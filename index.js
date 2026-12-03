@@ -4,6 +4,7 @@ import makeWASocket, {
   DisconnectReason,
   downloadMediaMessage,
 } from '@whiskeysockets/baileys';
+import * as baileysNs from '@whiskeysockets/baileys';
 import pino from 'pino';
 import readline from 'node:readline/promises';
 import { buildSoundSticker } from './lib/convert.js';
@@ -74,6 +75,23 @@ async function handle(sock, msg) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// WhatsApp rechaza versiones viejas del cliente (error 405 "Connection Failure"),
+// así que se consulta la versión actual antes de conectar.
+async function getVersion() {
+  for (const name of ['fetchLatestWaWebVersion', 'fetchLatestBaileysVersion']) {
+    try {
+      const res = await baileysNs[name]?.();
+      if (res?.version) {
+        console.log(`Versión de WhatsApp Web: ${res.version.join('.')}`);
+        return res.version;
+      }
+    } catch (e) {
+      console.log(`No se pudo consultar la versión (${name}): ${e.message}`);
+    }
+  }
+  return undefined; // usa la versión incluida en Baileys
+}
 let phoneCache = null;
 
 async function start() {
@@ -84,7 +102,13 @@ async function start() {
   if (needsPairing && !phoneCache) phoneCache = await askPhone();
 
   console.log('Conectando a WhatsApp...');
-  const sock = makeWASocket({ auth: state, logger });
+  const version = await getVersion();
+  const sock = makeWASocket({
+    auth: state,
+    logger,
+    ...(version && { version }),
+    browser: baileysNs.Browsers?.ubuntu?.('Chrome') ?? ['Ubuntu', 'Chrome', '22.04.4'],
+  });
 
   sock.ev.on('creds.update', saveCreds);
 
@@ -108,7 +132,8 @@ async function start() {
       const code = lastDisconnect?.error?.output?.statusCode;
       console.log('Conexión cerrada. Código:', code, lastDisconnect?.error?.message || '');
       if (code === DisconnectReason.loggedOut) {
-        console.log('Sesión cerrada. Borra la carpeta auth_info y vuelve a vincular.');
+        console.log('Sesión cerrada o rechazada. Ejecuta: rm -rf auth_info   y vuelve a iniciar con: npm start');
+        process.exit(1);
       } else if (code === DisconnectReason.restartRequired || code === undefined || code >= 400) {
         setTimeout(start, 2000);
       }
