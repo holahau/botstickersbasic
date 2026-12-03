@@ -162,12 +162,6 @@ botstickersbasic/
 - El formato de los stickers con sonido está **reconstruido** y puede dejar de funcionar si WhatsApp lo modifica.
 - Este proyecto no está afiliado ni respaldado por WhatsApp ni por Meta.
 
-## 🙏 Créditos
-
-- [Baileys](https://github.com/WhiskeySockets/Baileys): librería de conexión con WhatsApp.
-- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): su análisis sirvió de referencia para entender cómo se arma el sticker con audio.
-- [ffmpeg](https://ffmpeg.org) y [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
-
 ## 📄 Licencia
 
 Distribuido bajo licencia **MIT**. Consulta el archivo [LICENSE](LICENSE).
