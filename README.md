@@ -55,7 +55,7 @@
 
 ```bash
 pkg update -y && pkg install -y git nodejs ffmpeg
-git clone https://github.com/TU_USUARIO/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -66,7 +66,7 @@ npm start
 ```powershell
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/TU_USUARIO/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -76,7 +76,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/TU_USUARIO/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -161,12 +161,6 @@ botstickersbasic/
 - **Protege `auth_info/`.** Quien tenga esa carpeta puede entrar a tu WhatsApp. Está en el `.gitignore`; nunca la subas.
 - El formato de los stickers con sonido está **reconstruido** y puede dejar de funcionar si WhatsApp lo modifica.
 - Este proyecto no está afiliado ni respaldado por WhatsApp ni por Meta.
-
-## 🙏 Créditos
-
-- [Baileys](https://github.com/WhiskeySockets/Baileys): librería de conexión con WhatsApp.
-- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): su análisis sirvió de referencia para entender cómo se arma el sticker con audio.
-- [ffmpeg](https://ffmpeg.org) y [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
 
 ## 📄 Licencia
 
