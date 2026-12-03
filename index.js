@@ -130,12 +130,20 @@ async function start() {
     if (connection === 'open') console.log('Conectado. Usa', COMMAND);
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
-      console.log('Conexión cerrada. Código:', code, lastDisconnect?.error?.message || '');
+      const why = lastDisconnect?.error?.message || '';
+      console.log('Conexión cerrada. Código:', code, why);
       if (code === DisconnectReason.loggedOut) {
         console.log('Sesión cerrada o rechazada. Ejecuta: rm -rf auth_info   y vuelve a iniciar con: npm start');
         process.exit(1);
-      } else if (code === DisconnectReason.restartRequired || code === undefined || code >= 400) {
-        setTimeout(start, 2000);
+      } else if (code === DisconnectReason.restartRequired) {
+        setTimeout(start, 1000); // normal justo después de vincular
+      } else if (needsPairing && !sock.authState.creds.registered) {
+        // No reiniciamos solos: cada reinicio generaría un código nuevo e invalidaría el anterior.
+        console.log('La conexión se cayó antes de terminar de vincular.');
+        console.log('Espera 1-2 minutos, ejecuta: rm -rf auth_info   y luego: npm start');
+        process.exit(1);
+      } else {
+        setTimeout(start, 3000);
       }
     }
   });
