@@ -63,7 +63,7 @@ npm start
 
 ### Windows
 
-```powershell
+```bash
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
 git clone https://github.com/holahau/botstickersbasic.git
