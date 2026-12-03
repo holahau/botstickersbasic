@@ -73,33 +73,44 @@ async function handle(sock, msg) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let phoneCache = null;
+
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info'); // NO compartas esta carpeta
+  const needsPairing = !state.creds.registered;
+
+  // Pedimos el número ANTES de conectar, así el mensaje aparece de inmediato
+  if (needsPairing && !phoneCache) phoneCache = await askPhone();
+
+  console.log('Conectando a WhatsApp...');
   const sock = makeWASocket({ auth: state, logger });
 
   sock.ev.on('creds.update', saveCreds);
-  let codeRequested = false;
-  sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    // Vinculación por código (sin QR): cuando el socket está listo y la cuenta aún no está vinculada
-    if (qr && !sock.authState.creds.registered && !codeRequested) {
-      codeRequested = true;
+
+  if (needsPairing) {
+    // Vinculación por código (sin QR). Se espera un momento a que el socket esté listo.
+    (async () => {
       try {
-        const phone = await askPhone();
-        const code = await sock.requestPairingCode(phone);
+        await sleep(4000);
+        const code = await sock.requestPairingCode(phoneCache);
         console.log(`\nTu código de vinculación: ${code}`);
         console.log('WhatsApp > Dispositivos vinculados > Vincular con el número de teléfono > escribe el código.\n');
       } catch (e) {
         console.error('No se pudo pedir el código:', e.message);
-        codeRequested = false;
       }
-    }
+    })();
+  }
+
+  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'open') console.log('Conectado. Usa', COMMAND);
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
+      console.log('Conexión cerrada. Código:', code, lastDisconnect?.error?.message || '');
       if (code === DisconnectReason.loggedOut) {
         console.log('Sesión cerrada. Borra la carpeta auth_info y vuelve a vincular.');
-      } else {
-        start();
+      } else if (code === DisconnectReason.restartRequired || code === undefined || code >= 400) {
+        setTimeout(start, 2000);
       }
     }
   });
