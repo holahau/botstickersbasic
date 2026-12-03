@@ -211,12 +211,6 @@ botstickersbasic/
 - Descargar videos de plataformas puede ir contra sus términos de uso o los derechos de autor. Úsalo con responsabilidad.
 - Este proyecto no está afiliado ni respaldado por WhatsApp ni por Meta.
 
-## 🙏 Créditos
-
-- [Baileys](https://github.com/WhiskeySockets/Baileys): librería de conexión con WhatsApp.
-- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): su análisis sirvió de referencia para entender cómo se arma el sticker con audio y la idea de crear stickers desde links.
-- [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
-
 ## 📄 Licencia
 
 Distribuido bajo licencia **MIT**. Consulta el archivo [LICENSE](LICENSE).
