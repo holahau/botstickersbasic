@@ -8,9 +8,10 @@ import * as baileysNs from '@whiskeysockets/baileys';
 import fs from 'node:fs';
 import pino from 'pino';
 import { banner, ok } from './lib/banner.js';
-import readline from 'node:readline/promises';
+import { askPhone } from './lib/telefono.js';
 import { buildSoundSticker } from './lib/convert.js';
 import { installSoundStickerEncoder, sendSoundSticker } from './lib/soundSticker.js';
+import { LINK_RE, LinkError, obtenerVideoDeLink } from './lib/descargar.js';
 
 const COMMAND = '#s+a';
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -18,18 +19,11 @@ const PACK_LABEL = 'botstickersbasic • GonzaCloud'; // etiqueta del sticker
 // Por defecto SOLO responde a tus propios mensajes. Para permitir otros: ALLOWED=5021234567,5491122334455
 const ALLOWED = (process.env.ALLOWED || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-const logger = pino({ level: 'warn' });
+const logger = pino({ level: 'silent' });
+console.info = () => {}; // libsignal imprime sesiones completas
+console.warn = () => {};
 installSoundStickerEncoder();
 
-async function askPhone() {
-  let phone = (process.env.PHONE || '').replace(/\D/g, '');
-  if (!phone) {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    phone = (await rl.question('Número de WhatsApp con código de país, solo dígitos (ej: 50212345678): ')).replace(/\D/g, '');
-    rl.close();
-  }
-  return phone;
-}
 
 // Grupos activados con #activar (se guardan en grupos.json)
 const GROUPS_FILE = 'grupos.json';
@@ -50,6 +44,11 @@ const isAllowed = (msg) =>
   (isGroup(msg.key.remoteJid) && groups.has(msg.key.remoteJid)) ||
   ALLOWED.some((n) => (msg.key.participant || msg.key.remoteJid || '').startsWith(`${n}@`));
 
+const getText = (msg) => {
+  const m = unwrap(msg.message);
+  return m?.conversation || m?.extendedTextMessage?.text || m?.videoMessage?.caption || '';
+};
+
 function findVideo(msg) {
   const m = unwrap(msg.message);
   if (!m) return null;
@@ -69,20 +68,27 @@ const react = (sock, msg, emoji) =>
 
 async function handle(sock, msg) {
   const jid = msg.key.remoteJid;
-  const target = findVideo(msg);
-  if (!target) {
-    return sock.sendMessage(jid, { text: `Envía un video con ${COMMAND} o responde a uno.` }, { quoted: msg });
+  const text = getText(msg);
+  const link = text.match(LINK_RE)?.[0];          // #s+a <link>
+  const completo = /\bcompleto\b/i.test(text);     // #s+a completo (sin recortar)
+  const target = link ? null : findVideo(msg);
+  if (!link && !target) {
+    return sock.sendMessage(jid, {
+      text: `Envía un video con ${COMMAND}, responde a uno o usa un link: ${COMMAND} <link>`,
+    }, { quoted: msg });
   }
   await react(sock, msg, '⏳');
   try {
-    const video = await downloadMediaMessage(target, 'buffer', {}, {
-      logger, reuploadRequest: sock.updateMediaMessage,
-    });
+    const video = link
+      ? await obtenerVideoDeLink(link, MAX_BYTES)
+      : await downloadMediaMessage(target, 'buffer', {}, {
+        logger, reuploadRequest: sock.updateMediaMessage,
+      });
     if (video.length > MAX_BYTES) {
       await react(sock, msg, '❌');
       return sock.sendMessage(jid, { text: 'El video pesa más de 10 MB.' }, { quoted: msg });
     }
-    const out = await buildSoundSticker(video, { pack: PACK_LABEL, author: '' });
+    const out = await buildSoundSticker(video, { pack: PACK_LABEL, author: '', completo });
     if (!out.audio) {
       await sock.sendMessage(jid, { text: 'El video no tiene audio, va como sticker normal.' }, { quoted: msg });
       await sock.sendMessage(jid, { sticker: out.sticker }, { quoted: msg });
@@ -93,7 +99,8 @@ async function handle(sock, msg) {
   } catch (e) {
     console.error('Error:', e.message);
     await react(sock, msg, '❌');
-    await sock.sendMessage(jid, { text: 'No se pudo crear el sticker.' }, { quoted: msg });
+    const aviso = e instanceof LinkError ? e.message : 'No se pudo crear el sticker.';
+    await sock.sendMessage(jid, { text: aviso }, { quoted: msg });
   }
 }
 
@@ -174,9 +181,7 @@ async function start() {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
     for (const msg of messages) {
-      const m = unwrap(msg.message);
-      const text = m?.conversation || m?.extendedTextMessage?.text || m?.videoMessage?.caption || '';
-      const cmd = text.trim().toLowerCase();
+      const cmd = getText(msg).trim().toLowerCase();
       const jid = msg.key.remoteJid;
 
       // #activar / #desactivar: solo tú (el dueño del número) y solo en grupos

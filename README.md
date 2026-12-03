@@ -2,7 +2,9 @@
 
 <img src="assets/banner.svg" alt="BOTSTICKERSBASIC by GONZACLOUD" width="720">
 
-### Convierte videos en **stickers animados con sonido** para WhatsApp, en un solo mensaje.
+### Convierte videos y links en **stickers animados con sonido** para WhatsApp, en un solo mensaje.
+
+**🇪🇸 Español** · [🇬🇧 English](README.en.md)
 
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-3c873a?logo=node.js&logoColor=white)
 ![Baileys](https://img.shields.io/badge/Baileys-7.0.0--rc14-25D366?logo=whatsapp&logoColor=white)
@@ -17,10 +19,12 @@
 ## ✨ Características
 
 - 🔊 **Sticker con sonido en un solo mensaje**: el audio va dentro del sticker, no como mensaje aparte.
-- 🖼️ **Recorte cuadrado automático** (512×512) para que el sticker se vea completo, no como una tira angosta.
+- 🔗 **Stickers desde links**: TikTok, YouTube, Instagram y más (con `yt-dlp`), o links directos a un video.
+- 🖼️ **Recorte cuadrado automático** (512×512), o el video completo con la opción `completo`.
 - ⏳ ✅ **Reacciones de estado**: ⏳ mientras procesa, ✅ cuando está listo y ❌ si falla.
 - 👥 **Modo grupos**: el dueño activa el bot con `#activar` y todos los miembros pueden usarlo.
-- 🔑 **Vinculación por código** de 8 caracteres, sin escanear QR.
+- 🔑 **Vinculación por código** de 8 caracteres, sin escanear QR, con el número censurado en pantalla.
+- 🛡️ **Descarga de links segura**: bloquea direcciones internas y limita peso, duración y redirecciones.
 - 📱 **Funciona en Termux** (Android), Windows, Mac y Linux.
 - 🏷️ **Etiqueta propia** en cada sticker: `botstickersbasic • GonzaCloud`.
 
@@ -43,11 +47,12 @@
 
 ## 📋 Requisitos
 
-| Requisito | Versión |
-|-----------|---------|
-| [Node.js](https://nodejs.org) | 20 o superior |
-| [ffmpeg](https://ffmpeg.org) | con `libwebp` y `libopus` |
-| Una cuenta de WhatsApp | recomendado: un **número secundario** |
+| Requisito | Versión | Para qué |
+|-----------|---------|----------|
+| [Node.js](https://nodejs.org) | 20 o superior | Ejecutar el bot |
+| [ffmpeg](https://ffmpeg.org) | con `libwebp` y `libopus` | Convertir el video y el audio |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | *opcional* | Stickers desde links de TikTok, YouTube, etc. |
+| Una cuenta de WhatsApp | | Recomendado: un **número secundario** |
 
 ## 🚀 Instalación
 
@@ -55,7 +60,7 @@
 
 ```bash
 pkg update -y && pkg install -y git nodejs ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/TU_USUARIO/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -63,10 +68,10 @@ npm start
 
 ### Windows
 
-```bash
+```text
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/TU_USUARIO/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -76,10 +81,21 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/TU_USUARIO/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
+```
+
+### yt-dlp (opcional, para links de redes sociales)
+
+```bash
+# Termux
+pkg install -y python && pip install -U yt-dlp
+# Windows
+winget install yt-dlp.yt-dlp
+# Linux / macOS
+pip install -U yt-dlp
 ```
 
 ## 🔗 Vincular tu cuenta
@@ -96,11 +112,32 @@ npm start
 
 | Comando | Quién | Qué hace |
 |---------|-------|----------|
-| `#s+a` | Tú / miembros de grupos activados | Envíalo con un video, o respondiendo a uno, para crear el sticker con sonido |
+| `#s+a` + un video | Tú / miembros de grupos activados | Crea el sticker con sonido a partir del video enviado |
+| `#s+a` respondiendo a un video | Tú / miembros de grupos activados | Crea el sticker con sonido a partir del video citado |
+| `#s+a <link>` | Tú / miembros de grupos activados | Descarga el video del link (TikTok, YouTube, Instagram, link directo a `.mp4`…) y lo vuelve sticker |
+| `#s+a completo` | Tú / miembros de grupos activados | **Opción**: no recorta, muestra el video entero con bordes transparentes. Se puede combinar con un video o un link |
 | `#activar` | Solo el dueño, en un grupo | Activa el bot en ese grupo |
 | `#desactivar` | Solo el dueño, en un grupo | Desactiva el bot en ese grupo |
 
-**Ejemplo:** manda un video con el texto `#s+a`, o responde a un video con `#s+a`.
+**Ejemplos**
+
+```text
+#s+a                                        (enviado junto con un video)
+#s+a https://vm.tiktok.com/ZM1234567/
+#s+a https://youtu.be/abcdefghijk completo
+#s+a https://ejemplo.com/video.mp4
+```
+
+### Sobre los links
+
+| Tipo de link | Cómo se descarga | Necesita |
+|--------------|------------------|----------|
+| TikTok, YouTube, Instagram, Facebook, X/Twitter, Reddit, Vimeo, Streamable | `yt-dlp` | Tener `yt-dlp` instalado |
+| Link directo a un video (`.mp4`, `.webm`, `.mov`…) | Descarga directa | Que el servidor responda con tipo `video/*` |
+
+**Límites:** 10 MB, 10 segundos de sticker, 720p y videos de hasta 5 minutos (para `yt-dlp`).
+
+**Seguridad:** el bot rechaza links hacia direcciones internas (`localhost`, `192.168.x.x`, `10.x.x.x`…), links con usuario/contraseña, puertos distintos de 80/443 y más de 3 redirecciones. Con `yt-dlp` solo acepta los sitios de la tabla.
 
 ## ⚙️ Configuración
 
@@ -112,6 +149,7 @@ Variables de entorno opcionales:
 | `ALLOWED` | Números que pueden usar el bot en privado, separados por coma | `ALLOWED=50211111111,50222222222` |
 | `FFMPEG_PATH` | Ruta de ffmpeg si no está en el PATH | `/usr/bin/ffmpeg` |
 | `FFPROBE_PATH` | Ruta de ffprobe si no está en el PATH | `/usr/bin/ffprobe` |
+| `YTDLP_PATH` | Ruta de yt-dlp si no está en el PATH | `/usr/local/bin/yt-dlp` |
 
 Valores que puedes cambiar en el código:
 
@@ -121,27 +159,34 @@ Valores que puedes cambiar en el código:
 | `index.js` | `MAX_BYTES` (peso máximo del video) | 10 MB |
 | `index.js` | `MAX_PENDING` (videos en espera) | 5 |
 | `lib/convert.js` | `MAX_SECONDS` (duración máxima) | 10 s |
+| `lib/descargar.js` | `HOSTS_YTDLP` (sitios permitidos con yt-dlp) | TikTok, YouTube, Instagram… |
 
 ## 🧠 Cómo funciona
 
-1. Descarga el video y lo convierte con **ffmpeg** a un webp animado de 512×512, sin audio y por debajo de ~1 MB.
-2. Extrae el audio en **ogg/opus** y calcula una **waveform** de 32 barras.
-3. Sube ambos a WhatsApp y los envía **dentro de un mismo mensaje**: el audio queda anidado en el sticker.
+1. Obtiene el video (enviado, citado o descargado de un link).
+2. Lo convierte con **ffmpeg** a un webp animado de 512×512, sin audio y por debajo de ~1 MB.
+3. Extrae el audio en **ogg/opus** y calcula una **waveform** de 32 barras.
+4. Sube ambos a WhatsApp y los envía **dentro de un mismo mensaje**: el audio queda anidado en el sticker.
 
 WhatsApp no documenta este formato y Baileys no lo incluye, así que `lib/soundSticker.js` amplía el protobuf a mano (campos `134`, `26` y `24`).
 
 ## 📁 Estructura
 
-```
+```text
 botstickersbasic/
 ├── index.js              # Bot: conexión, comandos, grupos y reacciones
 ├── lib/
 │   ├── convert.js        # Conversión con ffmpeg (webp, opus, waveform)
+│   ├── descargar.js      # Descarga de links (yt-dlp / directa) con protección
 │   ├── soundSticker.js   # Envío del sticker con audio (protobuf)
+│   ├── telefono.js       # Pide el número y lo censura en pantalla
 │   └── banner.js         # Mensajes de consola con colores
+├── scripts/
+│   └── instalar.js       # Mensajes durante npm install
 ├── assets/               # Imágenes del README
 ├── package.json
-└── README.md
+├── README.md             # Español
+└── README.en.md          # English
 ```
 
 ## 🛠️ Solución de problemas
@@ -151,6 +196,9 @@ botstickersbasic/
 | `405 Connection Failure` | El cliente quedó desactualizado. Corre `npm install` y revisa que salga la línea `Versión de WhatsApp Web` al iniciar |
 | `401` o "Sesión rechazada" | Ejecuta `rm -rf auth_info` y vincula de nuevo |
 | El código "expira" muy rápido | Abre antes la pantalla "Vincular con el número de teléfono" y no cierres Termux |
+| "Para links de redes sociales hace falta yt-dlp" | Instala yt-dlp (ver arriba) o define `YTDLP_PATH` |
+| "Ese link no es un video directo" | El link no apunta a un archivo de video. Si es de TikTok/YouTube, instala yt-dlp |
+| "No pude descargar ese video" | Puede ser privado, muy largo (más de 5 min) o estar borrado. Actualiza yt-dlp con `pip install -U yt-dlp` |
 | "El video no tiene audio" | El video no trae pista de audio, se envía como sticker normal |
 | `ffmpeg: not found` | Instala ffmpeg o define `FFMPEG_PATH` |
 | Se cierra con la pantalla apagada (Termux) | Ejecuta `termux-wake-lock` y quita la optimización de batería |
@@ -160,7 +208,14 @@ botstickersbasic/
 - **No es oficial.** Usa [Baileys](https://github.com/WhiskeySockets/Baileys), una librería no autorizada por WhatsApp. **Existe riesgo de bloqueo del número**, sobre todo si muchas personas lo usan. Usa un número secundario.
 - **Protege `auth_info/`.** Quien tenga esa carpeta puede entrar a tu WhatsApp. Está en el `.gitignore`; nunca la subas.
 - El formato de los stickers con sonido está **reconstruido** y puede dejar de funcionar si WhatsApp lo modifica.
+- Descargar videos de plataformas puede ir contra sus términos de uso o los derechos de autor. Úsalo con responsabilidad.
 - Este proyecto no está afiliado ni respaldado por WhatsApp ni por Meta.
+
+## 🙏 Créditos
+
+- [Baileys](https://github.com/WhiskeySockets/Baileys): librería de conexión con WhatsApp.
+- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): su análisis sirvió de referencia para entender cómo se arma el sticker con audio y la idea de crear stickers desde links.
+- [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
 
 ## 📄 Licencia
 
