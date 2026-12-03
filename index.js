@@ -5,13 +5,16 @@ import makeWASocket, {
   downloadMediaMessage,
 } from '@whiskeysockets/baileys';
 import * as baileysNs from '@whiskeysockets/baileys';
+import fs from 'node:fs';
 import pino from 'pino';
+import { banner, ok } from './lib/banner.js';
 import readline from 'node:readline/promises';
 import { buildSoundSticker } from './lib/convert.js';
 import { installSoundStickerEncoder, sendSoundSticker } from './lib/soundSticker.js';
 
 const COMMAND = '#s+a';
 const MAX_BYTES = 10 * 1024 * 1024;
+const PACK_LABEL = 'botstickersbasic • GonzaCloud'; // etiqueta del sticker
 // Por defecto SOLO responde a tus propios mensajes. Para permitir otros: ALLOWED=5021234567,5491122334455
 const ALLOWED = (process.env.ALLOWED || '').split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -28,12 +31,23 @@ async function askPhone() {
   return phone;
 }
 
+// Grupos activados con #activar (se guardan en grupos.json)
+const GROUPS_FILE = 'grupos.json';
+const groups = new Set((() => {
+  try { return JSON.parse(fs.readFileSync(GROUPS_FILE, 'utf8')); } catch { return []; }
+})());
+const saveGroups = () => fs.writeFileSync(GROUPS_FILE, JSON.stringify([...groups]));
+const isGroup = (jid) => !!jid && jid.endsWith('@g.us');
+
 let queue = Promise.resolve(); // un video a la vez
 const enqueue = (fn) => (queue = queue.then(fn, fn));
+let pending = 0;
+const MAX_PENDING = 5; // máximo de videos en espera
 
 const unwrap = (m) => m?.ephemeralMessage?.message ?? m?.viewOnceMessage?.message ?? m;
 const isAllowed = (msg) =>
   msg.key.fromMe ||
+  (isGroup(msg.key.remoteJid) && groups.has(msg.key.remoteJid)) ||
   ALLOWED.some((n) => (msg.key.participant || msg.key.remoteJid || '').startsWith(`${n}@`));
 
 function findVideo(msg) {
@@ -49,27 +63,36 @@ function findVideo(msg) {
   };
 }
 
+// Reacción sobre el mensaje del comando (⏳ procesando, ✅ listo, ❌ error)
+const react = (sock, msg, emoji) =>
+  sock.sendMessage(msg.key.remoteJid, { react: { text: emoji, key: msg.key } }).catch(() => {});
+
 async function handle(sock, msg) {
   const jid = msg.key.remoteJid;
   const target = findVideo(msg);
   if (!target) {
     return sock.sendMessage(jid, { text: `Envía un video con ${COMMAND} o responde a uno.` }, { quoted: msg });
   }
+  await react(sock, msg, '⏳');
   try {
     const video = await downloadMediaMessage(target, 'buffer', {}, {
       logger, reuploadRequest: sock.updateMediaMessage,
     });
     if (video.length > MAX_BYTES) {
+      await react(sock, msg, '❌');
       return sock.sendMessage(jid, { text: 'El video pesa más de 10 MB.' }, { quoted: msg });
     }
-    const out = await buildSoundSticker(video);
+    const out = await buildSoundSticker(video, { pack: PACK_LABEL, author: '' });
     if (!out.audio) {
       await sock.sendMessage(jid, { text: 'El video no tiene audio, va como sticker normal.' }, { quoted: msg });
-      return sock.sendMessage(jid, { sticker: out.sticker }, { quoted: msg });
+      await sock.sendMessage(jid, { sticker: out.sticker }, { quoted: msg });
+      return react(sock, msg, '✅');
     }
     await sendSoundSticker(sock, jid, out, msg);
+    await react(sock, msg, '✅');
   } catch (e) {
     console.error('Error:', e.message);
+    await react(sock, msg, '❌');
     await sock.sendMessage(jid, { text: 'No se pudo crear el sticker.' }, { quoted: msg });
   }
 }
@@ -127,7 +150,7 @@ async function start() {
   }
 
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-    if (connection === 'open') console.log('Conectado. Usa', COMMAND);
+    if (connection === 'open') ok();
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       const why = lastDisconnect?.error?.message || '';
@@ -148,15 +171,41 @@ async function start() {
     }
   });
 
-  sock.ev.on('messages.upsert', ({ messages, type }) => {
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
     for (const msg of messages) {
       const m = unwrap(msg.message);
       const text = m?.conversation || m?.extendedTextMessage?.text || m?.videoMessage?.caption || '';
-      if (!text.trim().toLowerCase().startsWith(COMMAND) || !isAllowed(msg)) continue;
-      enqueue(() => handle(sock, msg));
+      const cmd = text.trim().toLowerCase();
+      const jid = msg.key.remoteJid;
+
+      // #activar / #desactivar: solo tú (el dueño del número) y solo en grupos
+      if (cmd === '#activar' || cmd === '#desactivar') {
+        if (!msg.key.fromMe) continue;
+        if (!isGroup(jid)) {
+          await sock.sendMessage(jid, { text: 'Este comando solo se usa dentro de un grupo.' }, { quoted: msg });
+          continue;
+        }
+        if (cmd === '#activar') groups.add(jid); else groups.delete(jid);
+        saveGroups();
+        await sock.sendMessage(jid, {
+          text: cmd === '#activar'
+            ? `✅ Bot activado en este grupo. Todos pueden usar ${COMMAND} con un video.`
+            : '🚫 Bot desactivado en este grupo.',
+        }, { quoted: msg });
+        continue;
+      }
+
+      if (!cmd.startsWith(COMMAND) || !isAllowed(msg)) continue;
+      if (pending >= MAX_PENDING) {
+        await sock.sendMessage(jid, { text: 'Estoy ocupado, intenta en un momento.' }, { quoted: msg });
+        continue;
+      }
+      pending++;
+      enqueue(() => handle(sock, msg).finally(() => { pending--; }));
     }
   });
 }
 
+banner();
 start();

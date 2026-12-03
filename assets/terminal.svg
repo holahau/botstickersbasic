@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" role="img" aria-label="Vista previa de la consola">
+  <rect width="720" height="420" rx="12" fill="#0d1117"/>
+  <rect width="720" height="36" rx="12" fill="#161b22"/>
+  <rect y="24" width="720" height="12" fill="#161b22"/>
+  <circle cx="22" cy="18" r="6" fill="#ff5f56"/><circle cx="42" cy="18" r="6" fill="#ffbd2e"/><circle cx="62" cy="18" r="6" fill="#27c93f"/>
+  <text x="360" y="23" font-family="Consolas,'Liberation Mono',monospace" font-size="13" fill="#8b949e" text-anchor="middle">Termux</text>
+  <g font-family="'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace" font-size="18">
+    <text x="24" y="76" fill="#8b949e">~/botstickersbasic $ <tspan fill="#e6edf3">npm start</tspan></text>
+    <g font-weight="700" font-size="30">
+      <text x="24" y="140"><tspan fill="#00d7ff">BOT</tspan><tspan fill="#ff00ff">STICKERS</tspan><tspan fill="#ffff00">BASIC</tspan></text>
+      <text x="204" y="190" fill="#ffffff" font-size="22">BY</text>
+      <text x="108" y="238"><tspan fill="#00afff">GONZA</tspan><tspan fill="#ff8700">CLOUD</tspan></text>
+    </g>
+    <text x="24" y="290" fill="#8b949e" font-size="16">Conectando a WhatsApp...</text>
+    <text x="24" y="330" fill="#3fff7f" font-weight="700" font-size="20">✅ Bot conectado con éxito</text>
+  </g>
+</svg>

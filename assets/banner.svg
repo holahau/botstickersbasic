@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="230" viewBox="0 0 860 230" role="img" aria-label="BOTSTICKERSBASIC by GONZACLOUD">
+  <rect width="860" height="230" rx="16" fill="#0d1117"/>
+  <rect x="1" y="1" width="858" height="228" rx="15" fill="none" stroke="#30363d" stroke-width="2"/>
+  <g font-family="'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace" font-weight="700" text-anchor="middle">
+    <text x="430" y="95" font-size="54"><tspan fill="#00d7ff">BOT</tspan><tspan fill="#ff00ff">STICKERS</tspan><tspan fill="#ffff00">BASIC</tspan></text>
+    <text x="430" y="143" font-size="26" fill="#ffffff">BY</text>
+    <text x="430" y="196" font-size="40"><tspan fill="#00afff">GONZA</tspan><tspan fill="#ff8700">CLOUD</tspan></text>
+  </g>
+</svg>
