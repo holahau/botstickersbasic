@@ -1,0 +1,13 @@
+{
+  "name": "sonidosticker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "node-webpmux": "^3.2.1",
+    "pino": "^10.4.0"
+  }
+}
