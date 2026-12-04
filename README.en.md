@@ -61,7 +61,7 @@
 
 ```bash
 pkg update -y && pkg install -y git nodejs ffmpeg
-git clone https://github.com/YOUR_USER/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -72,7 +72,7 @@ npm start
 ```text
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/YOUR_USER/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -82,7 +82,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/YOUR_USER/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -248,12 +248,6 @@ botstickersbasic/
 - The sound sticker format is **reverse-engineered** and may stop working if WhatsApp changes it.
 - Downloading videos from platforms may violate their terms of service or copyright. Use it responsibly.
 - This project is not affiliated with or endorsed by WhatsApp or Meta.
-
-## 🙏 Credits
-
-- [Baileys](https://github.com/WhiskeySockets/Baileys): WhatsApp connection library.
-- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): its code served as a reference for understanding how the sound sticker is built, and for the idea of creating stickers from links.
-- [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
 
 ## 📄 License
 
