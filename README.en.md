@@ -118,8 +118,10 @@ pip install -U yt-dlp
 | `#s+a completo` | You / members of enabled groups | **Option**: no cropping, shows the whole video with transparent borders. Works with a video or a link |
 | `#activar` | Owner only, inside a group | Enables the bot in that group |
 | `#desactivar` | Owner only, inside a group | Disables the bot in that group |
+| `#actualizar` | Owner only, any chat | Checks GitHub for changes, downloads them and restarts the bot |
+| `#actualizar forzar` | Owner only, any chat | Same, but replaces locally modified files with the GitHub versions |
 
-> The command words `#activar`, `#desactivar` and `completo` are in Spanish ("enable", "disable", "full").
+> The command words `#activar`, `#desactivar`, `#actualizar`, `forzar` and `completo` are in Spanish ("enable", "disable", "update", "force", "full").
 
 **Examples**
 
@@ -140,6 +142,26 @@ pip install -U yt-dlp
 **Limits:** 10 MB, 10-second sticker, 720p, and videos up to 5 minutes (for `yt-dlp`).
 
 **Security:** the bot rejects links to internal addresses (`localhost`, `192.168.x.x`, `10.x.x.x`…), links with credentials, ports other than 80/443, and more than 3 redirects. With `yt-dlp` it only accepts the sites listed in the table.
+
+## 🔄 Updates
+
+The bot can update itself from your GitHub repository, without touching the console:
+
+1. Push your changes to GitHub.
+2. Type `#actualizar` in any chat (it only works with your own messages).
+3. The bot checks for changes, downloads them with `git pull`, installs dependencies if `package.json` changed, and restarts.
+
+On startup, the bot also prints a notice in the console when updates are pending.
+
+| Situation | What happens |
+|-----------|--------------|
+| Already up to date | Replies "Ya tienes la última versión" ("You already have the latest version") |
+| New changes available | Downloads them, shows the latest changes and restarts |
+| You edited files by hand and they conflict with GitHub | It warns you. Use `#actualizar forzar` to replace them |
+
+**Requirements:** the bot must have been installed with `git clone` (not from a zip), `git` must be installed, and it must be started with `npm start` so it can restart itself. Your session (`auth_info/`) and enabled groups (`grupos.json`) are **never touched** by an update. If the repository is private, git needs your credentials stored.
+
+> ⚠️ The bot runs the code it pulls from your repository. Only update from repositories you trust, and protect your GitHub account.
 
 ## ⚙️ Configuration
 
@@ -177,7 +199,9 @@ WhatsApp does not document this format and Baileys does not include it, so `lib/
 ```text
 botstickersbasic/
 ├── index.js              # Bot: connection, commands, groups and reactions
+├── launcher.js           # Starts the bot and restarts it after #actualizar
 ├── lib/
+│   ├── actualizar.js     # Updates from GitHub (git)
 │   ├── convert.js        # ffmpeg conversion (webp, opus, waveform)
 │   ├── descargar.js      # Link downloads (yt-dlp / direct) with protection
 │   ├── soundSticker.js   # Sound sticker sending (protobuf)
@@ -203,6 +227,9 @@ botstickersbasic/
 | "No pude descargar ese video" | It may be private, too long (over 5 min) or deleted. Update yt-dlp with `pip install -U yt-dlp` |
 | "El video no tiene audio" | The video has no audio track, so it is sent as a normal sticker |
 | `ffmpeg: not found` | Install ffmpeg or set `FFMPEG_PATH` |
+| `#actualizar` says "not a git repository" | You installed from a zip. Clone the repository with `git clone` |
+| `#actualizar` says "local changes conflict" | You edited files by hand. Use `#actualizar forzar` |
+| It does not restart after `#actualizar` | Start it with `npm start` (not `node index.js`) |
 | Stops when the screen is off (Termux) | Run `termux-wake-lock` and disable battery optimization |
 
 > The bot's chat replies are in Spanish.
@@ -214,12 +241,6 @@ botstickersbasic/
 - The sound sticker format is **reverse-engineered** and may stop working if WhatsApp changes it.
 - Downloading videos from platforms may violate their terms of service or copyright. Use it responsibly.
 - This project is not affiliated with or endorsed by WhatsApp or Meta.
-
-## 🙏 Credits
-
-- [Baileys](https://github.com/WhiskeySockets/Baileys): WhatsApp connection library.
-- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): its code served as a reference for understanding how the sound sticker is built, and for the idea of creating stickers from links.
-- [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
 
 ## 📄 License
 

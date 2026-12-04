@@ -12,6 +12,7 @@ import { askPhone } from './lib/telefono.js';
 import { buildSoundSticker } from './lib/convert.js';
 import { installSoundStickerEncoder, sendSoundSticker } from './lib/soundSticker.js';
 import { LINK_RE, LinkError, obtenerVideoDeLink } from './lib/descargar.js';
+import { actualizar, hayActualizacion, RESTART_CODE, UpdateError } from './lib/actualizar.js';
 
 const COMMAND = '#s+a';
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -63,6 +64,32 @@ function findVideo(msg) {
 }
 
 // Reacción sobre el mensaje del comando (⏳ procesando, ✅ listo, ❌ error)
+// #actualizar / #actualizar forzar: baja los cambios de GitHub y reinicia el bot
+async function comandoActualizar(sock, msg, forzar) {
+  const jid = msg.key.remoteJid;
+  await react(sock, msg, '⏳');
+  try {
+    const r = await actualizar({ forzar });
+    if (!r.actualizado) {
+      await react(sock, msg, '✅');
+      return sock.sendMessage(jid, { text: '✅ Ya tienes la última versión.' }, { quoted: msg });
+    }
+    const reinicia = !!process.env.BOT_LAUNCHER; // solo se reinicia solo si se inició con npm start
+    const detalle = r.n
+      ? `✅ Actualizado (${r.n} cambio${r.n > 1 ? 's' : ''}):\n${r.commits}`
+      : '✅ Archivos locales restaurados a la versión de GitHub.';
+    await react(sock, msg, '✅');
+    await sock.sendMessage(jid, {
+      text: `${detalle}\n\n${reinicia ? '🔄 Reiniciando...' : 'Reinicia el bot con npm start para aplicar los cambios.'}`,
+    }, { quoted: msg });
+    setTimeout(() => process.exit(reinicia ? RESTART_CODE : 0), 2000);
+  } catch (e) {
+    console.error('Error al actualizar:', e.message);
+    await react(sock, msg, '❌');
+    await sock.sendMessage(jid, { text: `❌ ${e instanceof UpdateError ? e.message : 'No se pudo actualizar.'}` }, { quoted: msg });
+  }
+}
+
 const react = (sock, msg, emoji) =>
   sock.sendMessage(msg.key.remoteJid, { react: { text: emoji, key: msg.key } }).catch(() => {});
 
@@ -123,6 +150,7 @@ async function getVersion() {
   return undefined; // usa la versión incluida en Baileys
 }
 let phoneCache = null;
+let avisoActualizacion = false;
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info'); // NO compartas esta carpeta
@@ -157,7 +185,15 @@ async function start() {
   }
 
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-    if (connection === 'open') ok();
+    if (connection === 'open') {
+      ok();
+      if (!avisoActualizacion) {
+        avisoActualizacion = true;
+        hayActualizacion().then(({ n }) => {
+          if (n) console.log(`\x1b[1;93m🔔 Hay ${n} actualización${n > 1 ? 'es' : ''} nueva${n > 1 ? 's' : ''}. Escribe #actualizar en cualquier chat.\x1b[0m\n`);
+        }).catch(() => {});
+      }
+    }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       const why = lastDisconnect?.error?.message || '';
@@ -183,6 +219,12 @@ async function start() {
     for (const msg of messages) {
       const cmd = getText(msg).trim().toLowerCase();
       const jid = msg.key.remoteJid;
+
+      // #actualizar: solo tú (el dueño del número), en cualquier chat
+      if (cmd === '#actualizar' || cmd === '#actualizar forzar') {
+        if (msg.key.fromMe) await comandoActualizar(sock, msg, cmd.endsWith('forzar'));
+        continue;
+      }
 
       // #activar / #desactivar: solo tú (el dueño del número) y solo en grupos
       if (cmd === '#activar' || cmd === '#desactivar') {
