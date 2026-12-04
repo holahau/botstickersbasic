@@ -60,7 +60,7 @@
 
 ```bash
 pkg update -y && pkg install -y git nodejs ffmpeg
-git clone https://github.com/TU_USUARIO/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -71,7 +71,7 @@ npm start
 ```text
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/TU_USUARIO/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -81,7 +81,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/TU_USUARIO/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
