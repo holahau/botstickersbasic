@@ -23,6 +23,7 @@
 - 🖼️ **Recorte cuadrado automático** (512×512), o el video completo con la opción `completo`.
 - ⏳ ✅ **Reacciones de estado**: ⏳ mientras procesa, ✅ cuando está listo y ❌ si falla.
 - 👥 **Modo grupos**: el dueño activa el bot con `#activar` y todos los miembros pueden usarlo.
+- 🤖 **Subbots temporales**: otras personas vinculan su número con `#subbot` (hasta 5 a la vez, 5 h cada uno) y crean stickers con `#s+a`.
 - 🔑 **Vinculación por código** de 8 caracteres, sin escanear QR, con el número censurado en pantalla.
 - 🛡️ **Descarga de links segura**: bloquea direcciones internas y limita peso, duración y redirecciones.
 - 📱 **Funciona en Termux** (Android), Windows, Mac y Linux.
@@ -60,7 +61,7 @@
 
 ```bash
 pkg update -y && pkg install -y git nodejs ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/TU_USUARIO/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -71,7 +72,7 @@ npm start
 ```text
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/TU_USUARIO/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -81,7 +82,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/TU_USUARIO/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -118,8 +119,9 @@ pip install -U yt-dlp
 | `#s+a completo` | Tú / miembros de grupos activados | **Opción**: no recorta, muestra el video entero con bordes transparentes. Se puede combinar con un video o un link |
 | `#activar` | Solo el dueño, en un grupo | Activa el bot en ese grupo |
 | `#desactivar` | Solo el dueño, en un grupo | Desactiva el bot en ese grupo |
-| `#actualizar` | Solo el dueño, en cualquier chat | Busca cambios en GitHub, los descarga y reinicia el bot |
-| `#actualizar forzar` | Solo el dueño, en cualquier chat | Igual, pero reemplaza los archivos locales modificados por los de GitHub |
+| `#subbot <número>` | Cualquiera, por privado | Genera un código para vincular un subbot temporal de 5 h |
+| `#subbots` | Solo el dueño | Lista los subbots y el tiempo que les queda |
+| `#delsubbot <número>` | Solo el dueño | Elimina un subbot y lo desvincula |
 
 **Ejemplos**
 
@@ -141,25 +143,22 @@ pip install -U yt-dlp
 
 **Seguridad:** el bot rechaza links hacia direcciones internas (`localhost`, `192.168.x.x`, `10.x.x.x`…), links con usuario/contraseña, puertos distintos de 80/443 y más de 3 redirecciones. Con `yt-dlp` solo acepta los sitios de la tabla.
 
-## 🔄 Actualizaciones
+## 🤖 Subbots
 
-El bot puede actualizarse solo desde tu repositorio de GitHub, sin tocar la consola:
+Un subbot es otro número de WhatsApp conectado a tu bot de forma temporal. **Solo responde a `#s+a`**.
 
-1. Sube tus cambios a GitHub.
-2. Escribe `#actualizar` en cualquier chat (solo funciona con tus mensajes).
-3. El bot revisa si hay cambios, los descarga con `git pull`, instala dependencias si cambió `package.json` y se reinicia.
+1. La persona te escribe **por privado**: `#subbot 50212345678` (su número, con código de país y solo dígitos).
+2. El bot responde con un **código de 8 caracteres**.
+3. En ese WhatsApp: **Dispositivos vinculados → Vincular con el número de teléfono** y escribe el código (tiene 5 minutos).
+4. Al vincularse, el bot le avisa y ya puede usar `#s+a` desde su cuenta.
 
-Al conectarse, el bot también avisa en la consola si hay actualizaciones pendientes.
+**Reglas**
 
-| Situación | Qué pasa |
-|-----------|----------|
-| Ya estás al día | Responde "Ya tienes la última versión" |
-| Hay cambios nuevos | Los descarga, muestra los últimos cambios y se reinicia |
-| Editaste archivos a mano y chocan con los de GitHub | Avisa. Usa `#actualizar forzar` para reemplazarlos |
-
-**Requisitos:** haber instalado el bot con `git clone` (no desde un zip), tener `git` instalado y arrancar con `npm start` para que se reinicie solo. Tu sesión (`auth_info/`) y los grupos activados (`grupos.json`) **no se tocan** al actualizar. Si el repositorio es privado, git necesita tener guardadas tus credenciales.
-
-> ⚠️ El bot ejecuta el código que baja de tu repositorio. Actualiza solo desde repositorios en los que confíes y protege tu cuenta de GitHub.
+- **Máximo 5 subbots** a la vez (cuentan también los que están esperando vincular).
+- **Duran 5 horas** desde que se vinculan. Al vencer se desvinculan, se borran y se le avisa; para seguir, vuelve a pedir `#subbot <número>`.
+- **Código nuevo en cada intento**: si pide otro antes de vincular, el anterior deja de servir. Hay 30 s de espera entre intentos del mismo número.
+- Un subbot **solo atiende `#s+a`** y solo los mensajes de su propio dueño. Comparte la cola de videos con el bot principal.
+- Cada sesión se guarda en `subbots/<número>/`. Si reinicias el bot, los subbots vigentes se reconectan solos.
 
 ## ⚙️ Configuración
 
@@ -182,6 +181,10 @@ Valores que puedes cambiar en el código:
 | `index.js` | `MAX_PENDING` (videos en espera) | 5 |
 | `lib/convert.js` | `MAX_SECONDS` (duración máxima) | 10 s |
 | `lib/descargar.js` | `HOSTS_YTDLP` (sitios permitidos con yt-dlp) | TikTok, YouTube, Instagram… |
+| `lib/subbots.js` | `MAX_SUBBOTS` (subbots a la vez) | 5 |
+| `lib/subbots.js` | `TTL_MS` (duración de cada subbot) | 5 h |
+| `lib/subbots.js` | `PAIR_TIMEOUT_MS` (tiempo para escribir el código) | 5 min |
+| `lib/subbots.js` | `COOLDOWN_MS` (espera entre intentos) | 30 s |
 
 ## 🧠 Cómo funciona
 
@@ -192,17 +195,18 @@ Valores que puedes cambiar en el código:
 
 WhatsApp no documenta este formato y Baileys no lo incluye, así que `lib/soundSticker.js` amplía el protobuf a mano (campos `134`, `26` y `24`).
 
+Los **subbots** son sesiones extra de Baileys dentro del mismo proceso (`lib/subbots.js`), cada una con su carpeta en `subbots/`. Reutilizan la misma lógica de `#s+a` y la misma cola de ffmpeg.
+
 ## 📁 Estructura
 
 ```text
 botstickersbasic/
-├── index.js              # Bot: conexión, comandos, grupos y reacciones
-├── launcher.js           # Inicia el bot y lo reinicia tras #actualizar
+├── index.js              # Bot: conexión, comandos, grupos, subbots y reacciones
 ├── lib/
-│   ├── actualizar.js     # Actualización desde GitHub (git)
 │   ├── convert.js        # Conversión con ffmpeg (webp, opus, waveform)
 │   ├── descargar.js      # Descarga de links (yt-dlp / directa) con protección
 │   ├── soundSticker.js   # Envío del sticker con audio (protobuf)
+│   ├── subbots.js        # Subbots temporales (5 h, máx. 5)
 │   ├── telefono.js       # Pide el número y lo censura en pantalla
 │   └── banner.js         # Mensajes de consola con colores
 ├── scripts/
@@ -225,18 +229,27 @@ botstickersbasic/
 | "No pude descargar ese video" | Puede ser privado, muy largo (más de 5 min) o estar borrado. Actualiza yt-dlp con `pip install -U yt-dlp` |
 | "El video no tiene audio" | El video no trae pista de audio, se envía como sticker normal |
 | `ffmpeg: not found` | Instala ffmpeg o define `FFMPEG_PATH` |
-| `#actualizar` dice "no es un repositorio de git" | Instalaste desde un zip. Clona el repositorio con `git clone` |
-| `#actualizar` dice "cambios locales que chocan" | Editaste archivos a mano. Usa `#actualizar forzar` |
-| Tras `#actualizar` no se reinicia | Inícialo con `npm start` (no con `node index.js`) |
+| "No hay cupo" al pedir un subbot | Ya hay 5. Espera a que venza alguno o elimina uno con `#delsubbot <número>` |
+| "Espera N s antes de pedir otro código" | Hay 30 s entre intentos del mismo número |
+| El código del subbot no funciona | Pide otro con `#subbot <número>`: cada intento genera un código nuevo e invalida el anterior. Escríbelo dentro de 5 min |
+| El subbot dejó de responder | Duran 5 h. Pide uno nuevo con `#subbot <número>` |
 | Se cierra con la pantalla apagada (Termux) | Ejecuta `termux-wake-lock` y quita la optimización de batería |
 
 ## ⚠️ Avisos importantes
 
 - **No es oficial.** Usa [Baileys](https://github.com/WhiskeySockets/Baileys), una librería no autorizada por WhatsApp. **Existe riesgo de bloqueo del número**, sobre todo si muchas personas lo usan. Usa un número secundario.
 - **Protege `auth_info/`.** Quien tenga esa carpeta puede entrar a tu WhatsApp. Está en el `.gitignore`; nunca la subas.
+- **Protege `subbots/`.** Cada carpeta da acceso a la cuenta de WhatsApp de otra persona. Está en el `.gitignore`; nunca la subas. Cada número vinculado también corre riesgo de bloqueo.
+- Si reinicias el bot, los subbots vencidos se borran, pero pueden seguir apareciendo en *Dispositivos vinculados* de su dueño hasta que los quite a mano.
 - El formato de los stickers con sonido está **reconstruido** y puede dejar de funcionar si WhatsApp lo modifica.
 - Descargar videos de plataformas puede ir contra sus términos de uso o los derechos de autor. Úsalo con responsabilidad.
 - Este proyecto no está afiliado ni respaldado por WhatsApp ni por Meta.
+
+## 🙏 Créditos
+
+- [Baileys](https://github.com/WhiskeySockets/Baileys): librería de conexión con WhatsApp.
+- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): su análisis sirvió de referencia para entender cómo se arma el sticker con audio y la idea de crear stickers desde links.
+- [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
 
 ## 📄 Licencia
 

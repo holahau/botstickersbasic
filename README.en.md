@@ -23,6 +23,7 @@
 - 🖼️ **Automatic square crop** (512×512), or the full video with the `completo` option.
 - ⏳ ✅ **Status reactions**: ⏳ while processing, ✅ when ready and ❌ on failure.
 - 👥 **Group mode**: the owner enables the bot with `#activar` and every member can use it.
+- 🤖 **Temporary subbots**: other people link their own number with `#subbot` (up to 5 at a time, 5 h each) and make stickers with `#s+a`.
 - 🔑 **8-character pairing code** login, no QR scanning, with your number masked on screen.
 - 🛡️ **Safe link downloads**: blocks internal addresses and limits size, duration and redirects.
 - 📱 **Runs on Termux** (Android), Windows, macOS and Linux.
@@ -60,7 +61,7 @@
 
 ```bash
 pkg update -y && pkg install -y git nodejs ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/YOUR_USER/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -71,7 +72,7 @@ npm start
 ```text
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/YOUR_USER/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -81,7 +82,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/YOUR_USER/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -118,10 +119,11 @@ pip install -U yt-dlp
 | `#s+a completo` | You / members of enabled groups | **Option**: no cropping, shows the whole video with transparent borders. Works with a video or a link |
 | `#activar` | Owner only, inside a group | Enables the bot in that group |
 | `#desactivar` | Owner only, inside a group | Disables the bot in that group |
-| `#actualizar` | Owner only, any chat | Checks GitHub for changes, downloads them and restarts the bot |
-| `#actualizar forzar` | Owner only, any chat | Same, but replaces locally modified files with the GitHub versions |
+| `#subbot <number>` | Anyone, in a private chat | Generates a pairing code to link a temporary 5 h subbot |
+| `#subbots` | Owner only | Lists the subbots and the time they have left |
+| `#delsubbot <number>` | Owner only | Removes a subbot and unlinks it |
 
-> The command words `#activar`, `#desactivar`, `#actualizar`, `forzar` and `completo` are in Spanish ("enable", "disable", "update", "force", "full").
+> The command words `#activar`, `#desactivar` and `completo` are in Spanish ("enable", "disable", "full").
 
 **Examples**
 
@@ -143,25 +145,22 @@ pip install -U yt-dlp
 
 **Security:** the bot rejects links to internal addresses (`localhost`, `192.168.x.x`, `10.x.x.x`…), links with credentials, ports other than 80/443, and more than 3 redirects. With `yt-dlp` it only accepts the sites listed in the table.
 
-## 🔄 Updates
+## 🤖 Subbots
 
-The bot can update itself from your GitHub repository, without touching the console:
+A subbot is another WhatsApp number connected to your bot temporarily. **It only answers `#s+a`**.
 
-1. Push your changes to GitHub.
-2. Type `#actualizar` in any chat (it only works with your own messages).
-3. The bot checks for changes, downloads them with `git pull`, installs dependencies if `package.json` changed, and restarts.
+1. The person messages you **privately**: `#subbot 50212345678` (their number, with country code, digits only).
+2. The bot replies with an **8-character code**.
+3. On that WhatsApp: **Linked devices → Link with phone number** and type the code (they have 5 minutes).
+4. Once linked, the bot notifies them and they can use `#s+a` from their own account.
 
-On startup, the bot also prints a notice in the console when updates are pending.
+**Rules**
 
-| Situation | What happens |
-|-----------|--------------|
-| Already up to date | Replies "Ya tienes la última versión" ("You already have the latest version") |
-| New changes available | Downloads them, shows the latest changes and restarts |
-| You edited files by hand and they conflict with GitHub | It warns you. Use `#actualizar forzar` to replace them |
-
-**Requirements:** the bot must have been installed with `git clone` (not from a zip), `git` must be installed, and it must be started with `npm start` so it can restart itself. Your session (`auth_info/`) and enabled groups (`grupos.json`) are **never touched** by an update. If the repository is private, git needs your credentials stored.
-
-> ⚠️ The bot runs the code it pulls from your repository. Only update from repositories you trust, and protect your GitHub account.
+- **At most 5 subbots** at a time (ones still waiting to be linked count too).
+- **They last 5 hours** from the moment they are linked. When time is up they are unlinked, deleted and the owner is notified; to continue, they ask for `#subbot <number>` again.
+- **A new code on every attempt**: asking again before linking invalidates the previous code. There is a 30 s wait between attempts for the same number.
+- A subbot **only handles `#s+a`** and only the messages of its own owner. It shares the video queue with the main bot.
+- Each session is stored in `subbots/<number>/`. If you restart the bot, active subbots reconnect on their own.
 
 ## ⚙️ Configuration
 
@@ -184,6 +183,10 @@ Values you can change in the code:
 | `index.js` | `MAX_PENDING` (queued videos) | 5 |
 | `lib/convert.js` | `MAX_SECONDS` (max duration) | 10 s |
 | `lib/descargar.js` | `HOSTS_YTDLP` (sites allowed with yt-dlp) | TikTok, YouTube, Instagram… |
+| `lib/subbots.js` | `MAX_SUBBOTS` (subbots at a time) | 5 |
+| `lib/subbots.js` | `TTL_MS` (lifetime of each subbot) | 5 h |
+| `lib/subbots.js` | `PAIR_TIMEOUT_MS` (time to type the code) | 5 min |
+| `lib/subbots.js` | `COOLDOWN_MS` (wait between attempts) | 30 s |
 
 ## 🧠 How it works
 
@@ -194,17 +197,18 @@ Values you can change in the code:
 
 WhatsApp does not document this format and Baileys does not include it, so `lib/soundSticker.js` extends the protobuf by hand (fields `134`, `26` and `24`).
 
+**Subbots** are extra Baileys sessions inside the same process (`lib/subbots.js`), each with its own folder in `subbots/`. They reuse the same `#s+a` logic and the same ffmpeg queue.
+
 ## 📁 Project structure
 
 ```text
 botstickersbasic/
-├── index.js              # Bot: connection, commands, groups and reactions
-├── launcher.js           # Starts the bot and restarts it after #actualizar
+├── index.js              # Bot: connection, commands, groups, subbots and reactions
 ├── lib/
-│   ├── actualizar.js     # Updates from GitHub (git)
 │   ├── convert.js        # ffmpeg conversion (webp, opus, waveform)
 │   ├── descargar.js      # Link downloads (yt-dlp / direct) with protection
 │   ├── soundSticker.js   # Sound sticker sending (protobuf)
+│   ├── subbots.js        # Temporary subbots (5 h, max. 5)
 │   ├── telefono.js       # Asks for the number and masks it on screen
 │   └── banner.js         # Colored console messages
 ├── scripts/
@@ -227,9 +231,10 @@ botstickersbasic/
 | "No pude descargar ese video" | It may be private, too long (over 5 min) or deleted. Update yt-dlp with `pip install -U yt-dlp` |
 | "El video no tiene audio" | The video has no audio track, so it is sent as a normal sticker |
 | `ffmpeg: not found` | Install ffmpeg or set `FFMPEG_PATH` |
-| `#actualizar` says "not a git repository" | You installed from a zip. Clone the repository with `git clone` |
-| `#actualizar` says "local changes conflict" | You edited files by hand. Use `#actualizar forzar` |
-| It does not restart after `#actualizar` | Start it with `npm start` (not `node index.js`) |
+| "No hay cupo" when requesting a subbot | There are already 5. Wait for one to expire or remove one with `#delsubbot <number>` |
+| "Espera N s antes de pedir otro código" | There is a 30 s wait between attempts for the same number |
+| The subbot code doesn't work | Ask for another with `#subbot <number>`: every attempt creates a new code and invalidates the previous one. Type it within 5 min |
+| The subbot stopped answering | They last 5 h. Ask for a new one with `#subbot <number>` |
 | Stops when the screen is off (Termux) | Run `termux-wake-lock` and disable battery optimization |
 
 > The bot's chat replies are in Spanish.
@@ -238,9 +243,17 @@ botstickersbasic/
 
 - **Unofficial.** It uses [Baileys](https://github.com/WhiskeySockets/Baileys), a library not authorized by WhatsApp. **There is a risk of the number being banned**, especially if many people use it. Use a secondary number.
 - **Protect `auth_info/`.** Anyone with that folder can access your WhatsApp. It is in `.gitignore`; never upload it.
+- **Protect `subbots/`.** Each folder gives access to someone else's WhatsApp account. It is in `.gitignore`; never upload it. Every linked number also risks being banned.
+- If you restart the bot, expired subbots are deleted, but they may still appear under *Linked devices* on the owner's phone until removed by hand.
 - The sound sticker format is **reverse-engineered** and may stop working if WhatsApp changes it.
 - Downloading videos from platforms may violate their terms of service or copyright. Use it responsibly.
 - This project is not affiliated with or endorsed by WhatsApp or Meta.
+
+## 🙏 Credits
+
+- [Baileys](https://github.com/WhiskeySockets/Baileys): WhatsApp connection library.
+- [opgbl/BotStickers](https://github.com/opgbl/BotStickers) (MIT): its code served as a reference for understanding how the sound sticker is built, and for the idea of creating stickers from links.
+- [ffmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [node-webpmux](https://github.com/ApeironTsuka/node-webpmux).
 
 ## 📄 License
 

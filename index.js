@@ -12,7 +12,7 @@ import { askPhone } from './lib/telefono.js';
 import { buildSoundSticker } from './lib/convert.js';
 import { installSoundStickerEncoder, sendSoundSticker } from './lib/soundSticker.js';
 import { LINK_RE, LinkError, obtenerVideoDeLink } from './lib/descargar.js';
-import { actualizar, hayActualizacion, RESTART_CODE, UpdateError } from './lib/actualizar.js';
+import * as subbots from './lib/subbots.js';
 
 const COMMAND = '#s+a';
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -64,32 +64,6 @@ function findVideo(msg) {
 }
 
 // Reacción sobre el mensaje del comando (⏳ procesando, ✅ listo, ❌ error)
-// #actualizar / #actualizar forzar: baja los cambios de GitHub y reinicia el bot
-async function comandoActualizar(sock, msg, forzar) {
-  const jid = msg.key.remoteJid;
-  await react(sock, msg, '⏳');
-  try {
-    const r = await actualizar({ forzar });
-    if (!r.actualizado) {
-      await react(sock, msg, '✅');
-      return sock.sendMessage(jid, { text: '✅ Ya tienes la última versión.' }, { quoted: msg });
-    }
-    const reinicia = !!process.env.BOT_LAUNCHER; // solo se reinicia solo si se inició con npm start
-    const detalle = r.n
-      ? `✅ Actualizado (${r.n} cambio${r.n > 1 ? 's' : ''}):\n${r.commits}`
-      : '✅ Archivos locales restaurados a la versión de GitHub.';
-    await react(sock, msg, '✅');
-    await sock.sendMessage(jid, {
-      text: `${detalle}\n\n${reinicia ? '🔄 Reiniciando...' : 'Reinicia el bot con npm start para aplicar los cambios.'}`,
-    }, { quoted: msg });
-    setTimeout(() => process.exit(reinicia ? RESTART_CODE : 0), 2000);
-  } catch (e) {
-    console.error('Error al actualizar:', e.message);
-    await react(sock, msg, '❌');
-    await sock.sendMessage(jid, { text: `❌ ${e instanceof UpdateError ? e.message : 'No se pudo actualizar.'}` }, { quoted: msg });
-  }
-}
-
 const react = (sock, msg, emoji) =>
   sock.sendMessage(msg.key.remoteJid, { react: { text: emoji, key: msg.key } }).catch(() => {});
 
@@ -133,6 +107,83 @@ async function handle(sock, msg) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// ─── Subbots ───────────────────────────────────────────────────────────────
+let mainSock = null; // socket del bot principal (para avisar a los dueños de subbots)
+let subbotsIniciados = false;
+const fmtCodigo = (c) => (c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c);
+const fmtTiempo = (ms) => {
+  const m = Math.max(1, Math.round(ms / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+};
+
+// Los subbots solo atienden #s+a, solo de su dueño (mensajes propios) y comparten la cola.
+function subbotMensaje(sock, msg) {
+  if (!msg.key.fromMe || !getText(msg).trim().toLowerCase().startsWith(COMMAND)) return;
+  if (pending >= MAX_PENDING) {
+    sock.sendMessage(msg.key.remoteJid, { text: 'Estoy ocupado, intenta en un momento.' }, { quoted: msg }).catch(() => {});
+    return;
+  }
+  pending++;
+  enqueue(() => handle(sock, msg).finally(() => { pending--; }));
+}
+
+function iniciarSubbots(version) {
+  if (subbotsIniciados) return;
+  subbotsIniciados = true;
+  const aviso = (n, text) => mainSock?.sendMessage(`${n}@s.whatsapp.net`, { text }).catch(() => {});
+  subbots.iniciar({
+    makeWASocket, useMultiFileAuthState, DisconnectReason, logger, version,
+    browser: baileysNs.Browsers?.ubuntu?.('Chrome') ?? ['Ubuntu', 'Chrome', '22.04.4'],
+    alMensaje: subbotMensaje,
+    alVincular: (n, exp) => aviso(n, `✅ Subbot conectado. Dura ${fmtTiempo(exp - Date.now())}. Usa ${COMMAND} con un video.`),
+    alExpirar: (n) => aviso(n, `⌛ Tu subbot expiró (5 h). Para volver a usarlo envía: #subbot ${n}`),
+  });
+}
+
+// #subbot <número> (cualquiera, por privado) · #subbots y #delsubbot <número> (solo el dueño)
+async function comandoSubbot(sock, msg, name, numero) {
+  const jid = msg.key.remoteJid;
+  const reply = (text) => sock.sendMessage(jid, { text }, { quoted: msg });
+
+  if (name === '#subbots') {
+    if (!msg.key.fromMe) return;
+    const l = subbots.listar();
+    return reply(l.length
+      ? `Subbots (${l.length}/${subbots.MAX_SUBBOTS}):\n` + l.map((x) =>
+        `• ${x.numero} — ${x.vinculado ? `activo, quedan ${fmtTiempo(x.restante)}` : 'esperando vinculación'}`).join('\n')
+      : `No hay subbots (0/${subbots.MAX_SUBBOTS}).`);
+  }
+  if (name === '#delsubbot') {
+    if (!msg.key.fromMe) return;
+    if (!numero) return reply('Uso: #delsubbot <número>');
+    return reply((await subbots.eliminar(numero)) ? `🗑️ Subbot ${numero} eliminado.` : 'Ese número no tiene subbot.');
+  }
+
+  // #subbot <número>
+  if (isGroup(jid)) return reply('Pide tu subbot por privado, para que nadie vea el código.');
+  if (!numero) return reply('Uso: #subbot <tu número con código de país, solo dígitos>\nEjemplo: #subbot 50212345678');
+  await react(sock, msg, '⏳');
+  const r = await subbots.crearSubbot(numero);
+  if (r.error) {
+    await react(sock, msg, '❌');
+    const textos = {
+      numero: 'Número inválido. Usa código de país y solo dígitos (8 a 15).',
+      activo: `Ese número ya tiene un subbot activo (quedan ${fmtTiempo(r.restante ?? 0)}).`,
+      espera: `Espera ${r.segundos ?? 30} s antes de pedir otro código.`,
+      lleno: `No hay cupo: ya hay ${subbots.MAX_SUBBOTS} subbots. Intenta más tarde.`,
+      fallo: 'No se pudo generar el código. Intenta de nuevo en un minuto.',
+    };
+    return reply(textos[r.error]);
+  }
+  await react(sock, msg, '✅');
+  return reply(
+    `🔑 Código para ${numero}:\n\n*${fmtCodigo(r.code)}*\n\n` +
+    '1. En ese WhatsApp: Dispositivos vinculados > Vincular con el número de teléfono\n' +
+    '2. Escribe el código (tienes 5 min).\n\n' +
+    `El subbot dura 5 horas y solo responde a ${COMMAND}. Si pides otro código antes de vincular, el anterior deja de servir.`,
+  );
+}
+
 // WhatsApp rechaza versiones viejas del cliente (error 405 "Connection Failure"),
 // así que se consulta la versión actual antes de conectar.
 async function getVersion() {
@@ -150,7 +201,6 @@ async function getVersion() {
   return undefined; // usa la versión incluida en Baileys
 }
 let phoneCache = null;
-let avisoActualizacion = false;
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info'); // NO compartas esta carpeta
@@ -168,6 +218,7 @@ async function start() {
     browser: baileysNs.Browsers?.ubuntu?.('Chrome') ?? ['Ubuntu', 'Chrome', '22.04.4'],
   });
 
+  mainSock = sock;
   sock.ev.on('creds.update', saveCreds);
 
   if (needsPairing) {
@@ -185,15 +236,7 @@ async function start() {
   }
 
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
-    if (connection === 'open') {
-      ok();
-      if (!avisoActualizacion) {
-        avisoActualizacion = true;
-        hayActualizacion().then(({ n }) => {
-          if (n) console.log(`\x1b[1;93m🔔 Hay ${n} actualización${n > 1 ? 'es' : ''} nueva${n > 1 ? 's' : ''}. Escribe #actualizar en cualquier chat.\x1b[0m\n`);
-        }).catch(() => {});
-      }
-    }
+    if (connection === 'open') { ok(); iniciarSubbots(version); }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       const why = lastDisconnect?.error?.message || '';
@@ -220,12 +263,6 @@ async function start() {
       const cmd = getText(msg).trim().toLowerCase();
       const jid = msg.key.remoteJid;
 
-      // #actualizar: solo tú (el dueño del número), en cualquier chat
-      if (cmd === '#actualizar' || cmd === '#actualizar forzar') {
-        if (msg.key.fromMe) await comandoActualizar(sock, msg, cmd.endsWith('forzar'));
-        continue;
-      }
-
       // #activar / #desactivar: solo tú (el dueño del número) y solo en grupos
       if (cmd === '#activar' || cmd === '#desactivar') {
         if (!msg.key.fromMe) continue;
@@ -240,6 +277,12 @@ async function start() {
             ? `✅ Bot activado en este grupo. Todos pueden usar ${COMMAND} con un video.`
             : '🚫 Bot desactivado en este grupo.',
         }, { quoted: msg });
+        continue;
+      }
+
+      const [name, arg = ''] = cmd.split(/\s+/);
+      if (name === '#subbot' || name === '#subbots' || name === '#delsubbot') {
+        await comandoSubbot(sock, msg, name, arg.replace(/\D/g, '')).catch((e) => console.error('Subbot:', e.message));
         continue;
       }
 
