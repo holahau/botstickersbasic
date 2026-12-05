@@ -172,19 +172,6 @@ Variables de entorno opcionales:
 | `FFPROBE_PATH` | Ruta de ffprobe si no está en el PATH | `/usr/bin/ffprobe` |
 | `YTDLP_PATH` | Ruta de yt-dlp si no está en el PATH | `/usr/local/bin/yt-dlp` |
 
-Valores que puedes cambiar en el código:
-
-| Dónde | Constante | Por defecto |
-|-------|-----------|-------------|
-| `index.js` | `PACK_LABEL` | `botstickersbasic • GonzaCloud` |
-| `index.js` | `MAX_BYTES` (peso máximo del video) | 10 MB |
-| `index.js` | `MAX_PENDING` (videos en espera) | 5 |
-| `lib/convert.js` | `MAX_SECONDS` (duración máxima) | 10 s |
-| `lib/descargar.js` | `HOSTS_YTDLP` (sitios permitidos con yt-dlp) | TikTok, YouTube, Instagram… |
-| `lib/subbots.js` | `MAX_SUBBOTS` (subbots a la vez) | 5 |
-| `lib/subbots.js` | `TTL_MS` (duración de cada subbot) | 5 h |
-| `lib/subbots.js` | `PAIR_TIMEOUT_MS` (tiempo para escribir el código) | 5 min |
-| `lib/subbots.js` | `COOLDOWN_MS` (espera entre intentos) | 30 s |
 
 ## 🧠 Cómo funciona
 

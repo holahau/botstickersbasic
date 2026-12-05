@@ -174,20 +174,6 @@ Optional environment variables:
 | `FFPROBE_PATH` | Path to ffprobe if it is not in PATH | `/usr/bin/ffprobe` |
 | `YTDLP_PATH` | Path to yt-dlp if it is not in PATH | `/usr/local/bin/yt-dlp` |
 
-Values you can change in the code:
-
-| Where | Constant | Default |
-|-------|----------|---------|
-| `index.js` | `PACK_LABEL` | `botstickersbasic • GonzaCloud` |
-| `index.js` | `MAX_BYTES` (max video size) | 10 MB |
-| `index.js` | `MAX_PENDING` (queued videos) | 5 |
-| `lib/convert.js` | `MAX_SECONDS` (max duration) | 10 s |
-| `lib/descargar.js` | `HOSTS_YTDLP` (sites allowed with yt-dlp) | TikTok, YouTube, Instagram… |
-| `lib/subbots.js` | `MAX_SUBBOTS` (subbots at a time) | 5 |
-| `lib/subbots.js` | `TTL_MS` (lifetime of each subbot) | 5 h |
-| `lib/subbots.js` | `PAIR_TIMEOUT_MS` (time to type the code) | 5 min |
-| `lib/subbots.js` | `COOLDOWN_MS` (wait between attempts) | 30 s |
-
 ## 🧠 How it works
 
 1. Gets the video (sent, quoted or downloaded from a link).
