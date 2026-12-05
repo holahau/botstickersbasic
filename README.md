@@ -117,6 +117,7 @@ pip install -U yt-dlp
 | `#s+a` respondiendo a un video | Tú / miembros de grupos activados | Crea el sticker con sonido a partir del video citado |
 | `#s+a <link>` | Tú / miembros de grupos activados | Descarga el video del link (TikTok, YouTube, Instagram, link directo a `.mp4`…) y lo vuelve sticker |
 | `#s+a completo` | Tú / miembros de grupos activados | **Opción**: no recorta, muestra el video entero con bordes transparentes. Se puede combinar con un video o un link |
+| `#menu` o `#ayuda` | Cualquiera (en grupos, donde el bot esté activo) | Muestra la lista de comandos con su descripción |
 | `#activar` | Solo el dueño, en un grupo | Activa el bot en ese grupo |
 | `#desactivar` | Solo el dueño, en un grupo | Desactiva el bot en ese grupo |
 | `#subbot <número>` | Cualquiera, por privado | Genera un código para vincular un subbot temporal de 5 h |
@@ -171,7 +172,6 @@ Variables de entorno opcionales:
 | `FFMPEG_PATH` | Ruta de ffmpeg si no está en el PATH | `/usr/bin/ffmpeg` |
 | `FFPROBE_PATH` | Ruta de ffprobe si no está en el PATH | `/usr/bin/ffprobe` |
 | `YTDLP_PATH` | Ruta de yt-dlp si no está en el PATH | `/usr/local/bin/yt-dlp` |
-
 
 ## 🧠 Cómo funciona
 

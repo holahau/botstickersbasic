@@ -82,7 +82,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/holahau/botstickersbasic.git
+git clone https://github.com/holohau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -117,6 +117,7 @@ pip install -U yt-dlp
 | `#s+a` replying to a video | You / members of enabled groups | Creates a sound sticker from the quoted video |
 | `#s+a <link>` | You / members of enabled groups | Downloads the video from the link (TikTok, YouTube, Instagram, direct `.mp4` link…) and turns it into a sticker |
 | `#s+a completo` | You / members of enabled groups | **Option**: no cropping, shows the whole video with transparent borders. Works with a video or a link |
+| `#menu` or `#ayuda` | Anyone (in groups, where the bot is active) | Shows the list of commands with their descriptions |
 | `#activar` | Owner only, inside a group | Enables the bot in that group |
 | `#desactivar` | Owner only, inside a group | Disables the bot in that group |
 | `#subbot <number>` | Anyone, in a private chat | Generates a pairing code to link a temporary 5 h subbot |

@@ -140,6 +140,25 @@ function iniciarSubbots(version) {
   });
 }
 
+// Texto de #menu / #ayuda. Los comandos de dueño solo se muestran al dueño.
+function menuTexto(esDueno) {
+  let t =
+    '*🤖 Comandos*\n\n' +
+    `• *${COMMAND}* — Convierte un video en sticker animado con sonido. Envíalo con el video, respóndelo o usa un link (TikTok, YouTube, Instagram, .mp4).\n` +
+    `• *${COMMAND} completo* — Igual, pero conserva el video entero en vez de recortarlo a cuadrado.\n` +
+    '• *#subbot <número>* — (por privado) Genera un código para vincular tu número como subbot temporal de 5 h y usar ' + COMMAND + ' desde tu cuenta.\n' +
+    '• *#menu* o *#ayuda* — Muestra esta lista.\n';
+  if (esDueno) {
+    t +=
+      '\n*🔧 Solo dueño*\n\n' +
+      '• *#activar* — (en un grupo) Permite que todos usen ' + COMMAND + ' en ese grupo.\n' +
+      '• *#desactivar* — (en un grupo) Apaga el bot en ese grupo.\n' +
+      '• *#subbots* — Lista los subbots y el tiempo que les queda.\n' +
+      '• *#delsubbot <número>* — Elimina un subbot y lo desvincula.\n';
+  }
+  return t;
+}
+
 // #subbot <número> (cualquiera, por privado) · #subbots y #delsubbot <número> (solo el dueño)
 async function comandoSubbot(sock, msg, name, numero) {
   const jid = msg.key.remoteJid;
@@ -277,6 +296,12 @@ async function start() {
             ? `✅ Bot activado en este grupo. Todos pueden usar ${COMMAND} con un video.`
             : '🚫 Bot desactivado en este grupo.',
         }, { quoted: msg });
+        continue;
+      }
+
+      // #menu / #ayuda: en privado cualquiera; en grupos solo si el bot está permitido ahí
+      if ((cmd === '#menu' || cmd === '#ayuda') && (!isGroup(jid) || isAllowed(msg))) {
+        await sock.sendMessage(jid, { text: menuTexto(!!msg.key.fromMe) }, { quoted: msg });
         continue;
       }
 
