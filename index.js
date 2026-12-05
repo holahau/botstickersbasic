@@ -1,5 +1,5 @@
 // Bot mínimo: responde a "#s+a" (con un video, o respondiendo a uno) con un sticker con sonido.
-import { agent as proxyAgent } from './lib/proxy.js'; // primero: activa el proxy antes que nada
+const proxyAgent = undefined; // sin proxy
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
