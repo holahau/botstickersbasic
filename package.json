@@ -4,15 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node launcher.js",
-    "start:directo": "node index.js",
+    "start": "node index.js",
     "preinstall": "node scripts/instalar.js pre",
     "postinstall": "node scripts/instalar.js post"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@whiskeysockets/baileys": "7.0.0-rc14",
+    "https-proxy-agent": "^7.0.6",
     "node-webpmux": "^3.2.1",
-    "pino": "^10.4.0"
+    "pino": "^10.4.0",
+    "socks-proxy-agent": "^8.0.5",
+    "undici": "^6.21.0"
   }
 }

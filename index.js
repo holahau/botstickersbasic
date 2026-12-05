@@ -1,4 +1,5 @@
 // Bot mínimo: responde a "#s+a" (con un video, o respondiendo a uno) con un sticker con sonido.
+import { agent as proxyAgent } from './lib/proxy.js'; // primero: activa el proxy antes que nada
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -132,7 +133,7 @@ function iniciarSubbots(version) {
   subbotsIniciados = true;
   const aviso = (n, text) => mainSock?.sendMessage(`${n}@s.whatsapp.net`, { text }).catch(() => {});
   subbots.iniciar({
-    makeWASocket, useMultiFileAuthState, DisconnectReason, logger, version,
+    makeWASocket, useMultiFileAuthState, DisconnectReason, logger, version, agent: proxyAgent,
     browser: baileysNs.Browsers?.ubuntu?.('Chrome') ?? ['Ubuntu', 'Chrome', '22.04.4'],
     alMensaje: subbotMensaje,
     alVincular: (n, exp) => aviso(n, `✅ Subbot conectado. Dura ${fmtTiempo(exp - Date.now())}. Usa ${COMMAND} con un video.`),
@@ -235,6 +236,7 @@ async function start() {
     logger,
     ...(version && { version }),
     browser: baileysNs.Browsers?.ubuntu?.('Chrome') ?? ['Ubuntu', 'Chrome', '22.04.4'],
+    ...(proxyAgent && { agent: proxyAgent, fetchAgent: proxyAgent }),
   });
 
   mainSock = sock;

@@ -82,7 +82,7 @@ npm start
 
 ```bash
 # Debian/Ubuntu: sudo apt install nodejs ffmpeg   |   macOS: brew install node ffmpeg
-git clone https://github.com/holohau/botstickersbasic.git
+git clone https://github.com/holahau/botstickersbasic.git
 cd botstickersbasic
 npm install
 npm start
@@ -108,6 +108,26 @@ pip install -U yt-dlp
 5. When you see **✅ Bot conectado con éxito** ("Bot connected successfully"), you're ready.
 
 > Linking is done only once. The session is stored in `auth_info/`.
+
+## 🌐 Using a proxy
+
+Node **does not use** the Windows or Wi-Fi proxy: if you don't configure it, the bot connects directly and may fail on networks that require a proxy. Set the `PROXY` variable before starting:
+
+```bash
+# Windows (CMD)
+set PROXY=http://user:pass@host:port && npm start
+
+# Windows (PowerShell)
+$env:PROXY="http://host:port"; npm start
+
+# Linux / macOS / Termux
+PROXY=http://host:port npm start
+```
+
+- Accepts `http://`, `https://` and `socks5://`. It also reads `HTTPS_PROXY`, `HTTP_PROXY` and `ALL_PROXY`.
+- If the proxy can't be enabled (for example, `npm install` is missing), the bot **stops** instead of connecting without it.
+- With `socks5://` the proxy only covers the WhatsApp connection; for link downloads (yt-dlp) use an HTTP proxy.
+- If you don't use a proxy, do nothing: everything works as before.
 
 ## 💬 Commands
 
