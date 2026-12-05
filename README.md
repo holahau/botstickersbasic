@@ -109,26 +109,6 @@ pip install -U yt-dlp
 
 > La vinculación se hace una sola vez. La sesión queda guardada en `auth_info/`.
 
-## 🌐 Usar con proxy
-
-Node **no usa** el proxy de Windows ni el del wifi: sin configurarlo, el bot sale directo y puede fallar en redes con proxy. Indícalo con la variable `PROXY` antes de iniciar:
-
-```bash
-# Windows (CMD)
-set PROXY=http://usuario:clave@host:puerto && npm start
-
-# Windows (PowerShell)
-$env:PROXY="http://host:puerto"; npm start
-
-# Linux / macOS / Termux
-PROXY=http://host:puerto npm start
-```
-
-- Acepta `http://`, `https://` y `socks5://`. También lee `HTTPS_PROXY`, `HTTP_PROXY` y `ALL_PROXY`.
-- Si el proxy no se puede activar (por ejemplo, falta `npm install`), el bot **se detiene** en vez de salir sin proxy.
-- Con `socks5://` el proxy solo cubre la conexión de WhatsApp; para descargar links (yt-dlp) usa un proxy HTTP.
-- Si no usas proxy, no hagas nada: todo sigue igual.
-
 ## 💬 Comandos
 
 | Comando | Quién | Qué hace |
